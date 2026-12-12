@@ -34,5 +34,20 @@ const SITES = [
     repere: "EXEMPLE À MODIFIER : petit bâtiment carrelé avec une porte métallique verte, sous un grand arbre, à environ 100 m de la tombe de Gougne Fall.",
     visite: "Tous les jours",
     contact: ""
+  },
+  {
+    id: "mame-libasse-niang",
+    nom: "Mausolée de Mame Libasse Niang",
+    personne: "Mame Libasse Niang",
+    ville: "Dakar",
+    quartier: "(quartier à préciser)",
+    cimetiere: "(nom du cimetière à préciser)",
+    lat: 14.674071,
+    lng: -17.456952,
+    photo: "photos/mame-libasse-niang.jpg",
+    description: "EXEMPLE À MODIFIER : Ici repose Mame Libasse Niang. Venez vous recueillir et prier pour lui.",
+    repere: "EXEMPLE À MODIFIER : enclos carrelé blanc avec une porte blanche à losanges ; une petite photo est fixée au-dessus de la porte.",
+    visite: "Tous les jours",
+    contact: ""
   }
 ];
