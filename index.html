@@ -62,6 +62,18 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
 .coord{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted)}
 .close{position:sticky;top:8px;float:right;margin:8px 8px -48px 0;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;z-index:2}
 .foot{text-align:center;font-size:12.5px;color:var(--muted)}
+.gd{position:fixed;inset:0;z-index:1500;background:radial-gradient(circle at 50% 40%,#1d6b40,#0b2a18 70%);color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.gd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.gd-top b{font-size:20px}
+.close2{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;flex:none}
+.gd-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.dial{position:relative;width:min(72vw,320px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(255,255,255,.35);background:rgba(0,0,0,.18)}
+.dial .arrow{position:absolute;inset:8%;transition:transform .25s linear;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.dial .nord{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:#c0392b;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;transition:transform .25s linear}
+.gdist{font-size:clamp(48px,14vw,72px);font-weight:800;line-height:1}
+.gtxt{font-size:19px;font-weight:600;max-width:420px}
+.gacc{font-size:13.5px;opacity:.8;max-width:420px}
+.gd-bot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.gd.arrive{background:radial-gradient(circle at 50% 40%,#d9a93c,#6b4e0c 75%)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;z-index:2000;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -89,13 +101,24 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
       <div class="info" id="cRep"></div>
       <div class="info" id="cVis"></div>
       <div class="acts">
-        <a class="btn pri big" id="cGo" target="_blank" rel="noopener">🧭 Y aller (itinéraire)</a>
+        <a class="btn pri big" id="cGo" target="_blank" rel="noopener">🚗 Y aller (itinéraire)</a>
+        <button class="btn gold big" type="button" id="cGuide">🧭 Je suis dans le cimetière, guide-moi</button>
         <a class="btn" id="cMap" target="_blank" rel="noopener">🗺️ Voir sur Google Maps</a>
         <button class="btn" type="button" id="cShare">📤 Partager</button>
       </div>
       <div class="coord" id="cCoord"></div>
     </div>
   </div>
+</div>
+<div class="gd" id="gd" hidden>
+  <div class="gd-top"><div><div class="lab" style="color:#cfe9d8">Guidage jusqu'à la tombe</div><b id="gNom"></b></div><button class="close2" type="button" id="gClose" aria-label="Fermer">✕</button></div>
+  <div class="gd-mid">
+    <div class="dial" id="dial"><div class="nord" id="nord">N</div><svg class="arrow" id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L84 44 L62 44 L62 94 L38 94 L38 44 L16 44 Z" fill="#f0c24a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <div class="gdist" id="gDist">…</div>
+    <div class="gtxt" id="gTxt">Recherche de votre position…</div>
+    <div class="gacc" id="gAcc"></div>
+  </div>
+  <div class="gd-bot" id="gBot"></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -164,11 +187,52 @@ function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;
   $('#ov').hidden=false;if(map)map.setView([s.lat,s.lng],17)}
 function fermer(){$('#ov').hidden=true}
 $('#cClose').onclick=fermer;$('#ov').onclick=e=>{if(e.target===$('#ov'))fermer()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermer();if(G.on)stopGuide()}});
 $('#cShare').onclick=async()=>{if(!cur)return;const t=`🕌 *${cur.nom}*\n${lieu(cur)}\n\n🧭 Itinéraire : ${itineraire(cur)}`;
   if(navigator.share){try{await navigator.share({title:cur.nom,text:t});return}catch(_){}}
   location.href='https://wa.me/?text='+encodeURIComponent(t)};
 $('#q').oninput=liste;
+
+// ---------- guidage à pied jusqu'à la tombe (GPS + boussole) ----------
+const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
+function cap(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (deg(Math.atan2(y,x))+360)%360}
+const POINTS=['le nord','le nord-est','l\'est','le sud-est','le sud','le sud-ouest','l\'ouest','le nord-ouest'];
+let G={on:false,cible:null,pos:null,acc:null,cap:null,head:null,watch:null,vib:false};
+function headOf(e){let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==='number')h=360-e.alpha;else return null;
+  const o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;return (h+o+360)%360}
+function onOri(e){const h=headOf(e);if(h==null)return;if(G.head==null)G.head=h;else{let d=((h-G.head+540)%360)-180;G.head=(G.head+d*0.3+360)%360}majGuide()}
+function majGuide(){if(!G.on)return;const t=G.cible;
+  if(!G.pos){return}
+  const dkm=dist(G.pos[0],G.pos[1],t.lat,t.lng),m=dkm*1000,b=cap(G.pos[0],G.pos[1],t.lat,t.lng);
+  const arr=m<=Math.max(8,Math.min(15,(G.acc||0)*0.6));
+  $('#gd').classList.toggle('arrive',arr);
+  $('#gDist').textContent=arr?'Vous y êtes':(m<1000?Math.round(m)+' m':fdist(dkm));
+  if(arr&&!G.vib){G.vib=true;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(_){}}
+  if(!arr)G.vib=false;
+  const dir=POINTS[Math.round(b/45)%8];
+  if(G.head!=null){const rel=(b-G.head+360)%360;$('#arrow').style.transform=`rotate(${rel}deg)`;
+    const nr=(360-G.head)%360,R=$('#dial').offsetWidth/2-20;$('#nord').style.transform=`rotate(${nr}deg) translateY(-${R}px) rotate(${-nr}deg)`;
+    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas. Regardez la photo pour la reconnaître.':(rel<20||rel>340?'Tout droit ⬆️':rel<180?'Tournez à droite ↪️':'Tournez à gauche ↩️')}
+  else{$('#arrow').style.transform=`rotate(${b}deg)`;const R=$('#dial').offsetWidth/2-20;$('#nord').style.transform=`translateY(-${R}px)`;
+    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas.':'Marchez vers '+dir+' (la flèche montre la direction quand le N rouge est devant vous).'}
+  $('#gAcc').textContent=G.acc>25?`Précision du GPS : ± ${Math.round(G.acc)} m. Restez dehors, loin des murs, et attendez quelques secondes.`:`Précision du GPS : ± ${Math.round(G.acc)} m`;
+}
+async function guider(s){G={on:true,cible:s,pos:null,acc:null,head:null,watch:null,vib:false};
+  $('#gNom').textContent=s.personne||s.nom;$('#gDist').textContent='…';$('#gTxt').textContent='Recherche de votre position…';$('#gAcc').textContent='';
+  $('#gBot').innerHTML=s.photo?`<img src="${esc(s.photo)}" alt="Photo du lieu" style="height:84px;border-radius:10px;border:2px solid rgba(255,255,255,.6)">`:'';
+  $('#gd').hidden=false;$('#gd').classList.remove('arrive');
+  if(!navigator.geolocation){$('#gTxt').textContent='Ce téléphone ne donne pas sa position.';return}
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(_){}
+  window.addEventListener('deviceorientationabsolute',onOri,true);window.addEventListener('deviceorientation',onOri,true);
+  G.watch=navigator.geolocation.watchPosition(p=>{G.pos=[p.coords.latitude,p.coords.longitude];G.acc=p.coords.accuracy;majGuide()},
+    e=>{$('#gTxt').textContent=e.code===1?'Autorisez la localisation pour ce site, puis réessayez.':'Position introuvable : sortez à l\'air libre et activez la localisation.'},
+    {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  try{if('wakeLock' in navigator)G.lock=await navigator.wakeLock.request('screen')}catch(_){}}
+function stopGuide(){G.on=false;if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
+  window.removeEventListener('deviceorientationabsolute',onOri,true);window.removeEventListener('deviceorientation',onOri,true);
+  try{G.lock&&G.lock.release()}catch(_){}$('#gd').hidden=true}
+$('#cGuide').onclick=()=>{if(cur){fermer();guider(cur)}};
+$('#gClose').onclick=stopGuide;
 $('#near').onclick=()=>{if(!navigator.geolocation){toast('Position non disponible sur cet appareil.');return}
   toast('Recherche de votre position…');
   navigator.geolocation.getCurrentPosition(p=>{moi=[p.coords.latitude,p.coords.longitude];liste();
