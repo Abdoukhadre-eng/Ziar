@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ziar – les lieux de recueillement</title>
+<meta name="theme-color" content="#0f3d24">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+:root{--bg:#f2f5ef;--panel:#fff;--panel2:#e6eee2;--ink:#14261a;--ink2:#3c5343;--muted:#66806d;--line:#d3e0d1;
+  --accent:#16784a;--accent-ink:#fff;--deep:#0f3d24;--deep2:#1d6b40;--gold:#d9a93c;--gold-ink:#2e2000;
+  --f:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#08130c;--panel:#0f2116;--panel2:#16301f;--ink:#e3f2e7;--ink2:#b6d1bd;--muted:#83a38b;--line:#244331;--accent:#3fbf78;--accent-ink:#04230f;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
+.wrap{max-width:900px;margin:0 auto;padding:14px 14px 40px;display:flex;flex-direction:column;gap:14px}
+.head{background:linear-gradient(135deg,var(--deep),var(--deep2));color:#fff;border-radius:18px;padding:18px}
+.head h1{margin:0;font-size:clamp(26px,6vw,34px)}
+.head p{margin:4px 0 0;opacity:.85}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools input{flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;background:var(--panel);color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+#map{height:46vh;min-height:300px;border-radius:16px;border:1px solid var(--line);z-index:0}
+.list{display:flex;flex-direction:column;gap:10px}
+.site{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;align-items:center}
+.site img{width:76px;height:76px;object-fit:cover;border-radius:10px;flex:none;background:var(--panel2)}
+.site .g{flex:1;min-width:0}.site b{display:block;font-size:16px}.site small{color:var(--muted)}
+.site .d{font-weight:700;color:var(--accent);white-space:nowrap;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(4,20,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:1000}
+.card{background:var(--panel);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:0 0 16px}
+@media (min-width:700px){.ov{align-items:center}.card{border-radius:20px}}
+.card img{width:100%;max-height:44vh;object-fit:cover;display:block;border-radius:20px 20px 0 0}
+.card .in{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:22px}
+.lab{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.info{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:14px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .big{grid-column:1/-1;font-size:17px;padding:14px}
+.coord{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted)}
+.close{position:sticky;top:8px;float:right;margin:8px 8px -48px 0;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.foot{text-align:center;font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-weight:600;z-index:2000;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head"><h1>🕌 Ziar</h1><p>Trouvez les lieux de recueillement et laissez-vous guider jusqu'à eux.</p></header>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Chercher un nom, une ville…" autocomplete="off">
+    <button class="btn gold" type="button" id="near">📍 Le plus proche de moi</button>
+  </div>
+  <div id="map" aria-label="Carte des lieux"></div>
+  <div class="list" id="list"></div>
+  <div class="foot">Conçu et développé par Abdoukhadre Boye</div>
+</div>
+
+<div class="ov" id="ov" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="cNom">
+    <button class="close" type="button" id="cClose" aria-label="Fermer">✕</button>
+    <img id="cImg" alt="">
+    <div class="in">
+      <div><div class="lab" id="cLieu"></div><h2 id="cNom"></h2></div>
+      <div id="cDesc"></div>
+      <div class="info" id="cRep"></div>
+      <div class="info" id="cVis"></div>
+      <div class="acts">
+        <a class="btn pri big" id="cGo" target="_blank" rel="noopener">🧭 Y aller (itinéraire)</a>
+        <a class="btn" id="cMap" target="_blank" rel="noopener">🗺️ Voir sur Google Maps</a>
+        <button class="btn" type="button" id="cShare">📤 Partager</button>
+      </div>
+      <div class="coord" id="cCoord"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="sites.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+const itineraire=s=>`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`;
+const voir=s=>`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+const lieu=s=>[s.cimetiere,s.quartier,s.ville].filter(x=>x&&!/^\(.*\)$/.test(x)).join(' · ')||s.ville||'';
+function dist(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dg=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fdist=k=>k<1?Math.round(k*1000)+' m':(k<10?k.toFixed(1).replace('.',','):Math.round(k))+' km';
+let moi=null;
+
+// carte
+let map=null,marks={};
+if(window.L){
+  map=L.map('map',{zoomControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  SITES.forEach(s=>{marks[s.id]=L.marker([s.lat,s.lng]).addTo(map).bindTooltip(s.personne||s.nom).on('click',()=>ouvrir(s.id))});
+  if(SITES.length===1)map.setView([SITES[0].lat,SITES[0].lng],16);
+  else if(SITES.length)map.fitBounds(SITES.map(s=>[s.lat,s.lng]),{padding:[30,30]});
+  else map.setView([14.7167,-17.4677],11);
+} else $('#map').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted)">La carte ne peut pas s\'afficher ici.</div>';
+
+function liste(){const q=norm($('#q').value);
+  let L2=SITES.filter(s=>!q||norm([s.nom,s.personne,s.ville,s.quartier,s.cimetiere].join(' ')).includes(q));
+  if(moi)L2=L2.map(s=>Object.assign({},s,{km:dist(moi[0],moi[1],s.lat,s.lng)})).sort((a,b)=>a.km-b.km);
+  $('#list').innerHTML=L2.length?L2.map(s=>`<div class="site" role="button" tabindex="0" data-id="${esc(s.id)}"><img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="g"><b>${esc(s.nom)}</b><small>${esc(lieu(s))}</small></div>${s.km!=null?`<span class="d">${fdist(s.km)}</span>`:''}</div>`).join(''):'<div class="site" style="cursor:default">Aucun lieu ne correspond.</div>';
+  document.querySelectorAll('#list [data-id]').forEach(e=>{e.onclick=()=>ouvrir(e.dataset.id);e.onkeydown=k=>{if(k.key==='Enter')ouvrir(e.dataset.id)}});
+}
+let cur=null;
+function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;
+  $('#cImg').src=s.photo||'';$('#cImg').hidden=!s.photo;$('#cImg').alt='Photo : '+s.nom;
+  $('#cLieu').textContent=lieu(s);$('#cNom').textContent=s.nom;$('#cDesc').textContent=s.description||'';
+  $('#cRep').hidden=!s.repere;$('#cRep').innerHTML='<b>Pour trouver le lieu : </b>'+esc(s.repere);
+  $('#cVis').hidden=!(s.visite||s.contact);$('#cVis').innerHTML=(s.visite?'<b>Visites : </b>'+esc(s.visite):'')+(s.contact?'<br><b>Contact : </b>'+esc(s.contact):'');
+  $('#cGo').href=itineraire(s);$('#cMap').href=voir(s);
+  $('#cCoord').textContent='Coordonnées : '+s.lat+', '+s.lng+(moi?' · à '+fdist(dist(moi[0],moi[1],s.lat,s.lng))+' de vous':'');
+  $('#ov').hidden=false;if(map)map.setView([s.lat,s.lng],17)}
+function fermer(){$('#ov').hidden=true}
+$('#cClose').onclick=fermer;$('#ov').onclick=e=>{if(e.target===$('#ov'))fermer()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
+$('#cShare').onclick=async()=>{if(!cur)return;const t=`🕌 *${cur.nom}*\n${lieu(cur)}\n\n🧭 Itinéraire : ${itineraire(cur)}`;
+  if(navigator.share){try{await navigator.share({title:cur.nom,text:t});return}catch(_){}}
+  location.href='https://wa.me/?text='+encodeURIComponent(t)};
+$('#q').oninput=liste;
+$('#near').onclick=()=>{if(!navigator.geolocation){toast('Position non disponible sur cet appareil.');return}
+  toast('Recherche de votre position…');
+  navigator.geolocation.getCurrentPosition(p=>{moi=[p.coords.latitude,p.coords.longitude];liste();
+    if(map){L.circleMarker(moi,{radius:8,color:'#1a73e8',fillColor:'#1a73e8',fillOpacity:.9}).addTo(map).bindTooltip('Vous êtes ici');}
+    toast('Lieux classés du plus proche au plus loin')},
+  ()=>toast('Activez la localisation du téléphone, puis réessayez.'),{enableHighAccuracy:true,timeout:15000})};
+liste();
+})();
+</script>
+</body>
+</html>

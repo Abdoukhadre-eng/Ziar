@@ -1,0 +1,23 @@
+// =====================================================================
+//  LISTE DES LIEUX DE ZIAR
+//  Pour ajouter un lieu : copier un bloc { ... }, le coller en dessous,
+//  puis changer les informations. Mettre la photo dans le dossier « photos ».
+//  lat / lng : les chiffres donnés par Google Maps (ex. 14.675945, -17.454717)
+// =====================================================================
+const SITES = [
+  {
+    id: "gougne-fall",
+    nom: "Tombe de Gougne Fall",
+    personne: "Gougne Fall",
+    ville: "Dakar",
+    quartier: "(quartier à préciser)",
+    cimetiere: "(nom du cimetière à préciser)",
+    lat: 14.675945,
+    lng: -17.454717,
+    photo: "photos/gougne-fall.jpg",
+    description: "EXEMPLE À MODIFIER : Ici repose Gougne Fall, aimé et adoré. Venez vous recueillir et prier pour lui.",
+    repere: "EXEMPLE À MODIFIER : tombe blanche en carreaux, avec une plaque en marbre « Aimé et adoré Gougne Fall – Repose ici – Priez pour lui ».",
+    visite: "Tous les jours",
+    contact: ""
+  }
+];
