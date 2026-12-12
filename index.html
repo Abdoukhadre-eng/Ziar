@@ -141,9 +141,13 @@ let moi=null;
 let map=null,marks={};
 if(window.L){
   map=L.map('map',{zoomControl:true,zoomSnap:0.25});
-  const plan=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'});
+  const plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagerie © Esri'});
-  plan.addTo(map);L.control.layers({'Plan':plan,'Satellite':sat},null,{position:'topright'}).addTo(map);
+  const noms=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+  const satN=L.layerGroup([sat,noms]);
+  plan.addTo(map);L.control.layers({'Plan':plan,'Satellite':satN},null,{position:'topright'}).addTo(map);
+  // si un fond de carte ne répond pas, on revient au plan
+  sat.on('tileerror',()=>{if(map.hasLayer(satN)){map.removeLayer(satN);plan.addTo(map)}});
   const icone=on=>L.divIcon({className:'',html:`<div class="pin${on?' on':''}"><span>🕌</span></div>`,iconSize:[34,34],iconAnchor:[17,34],tooltipAnchor:[0,-34]});
   SITES.forEach(s=>{marks[s.id]=L.marker([s.lat,s.lng],{icon:icone(false),title:s.personne||s.nom}).addTo(map)
     .bindTooltip(String(s.personne||s.nom).split(' dit ')[0],{permanent:true,direction:'top',className:'nom'}).on('click',()=>ouvrir(s.id))});
