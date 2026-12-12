@@ -19,5 +19,20 @@ const SITES = [
     repere: "EXEMPLE À MODIFIER : tombe blanche en carreaux, avec une plaque en marbre « Aimé et adoré Gougne Fall – Repose ici – Priez pour lui ».",
     visite: "Tous les jours",
     contact: ""
+  },
+  {
+    id: "ameth-diagne",
+    nom: "Lieu de Ameth Diagne (Dahira)",
+    personne: "Ameth Diagne",
+    ville: "Dakar",
+    quartier: "(quartier à préciser)",
+    cimetiere: "(nom du cimetière à préciser)",
+    lat: 14.675758,
+    lng: -17.453739,
+    photo: "photos/ameth-diagne.jpg",
+    description: "EXEMPLE À MODIFIER : Lieu de recueillement de Ameth Diagne, lié au dahira. Venez vous recueillir et prier.",
+    repere: "EXEMPLE À MODIFIER : petit bâtiment carrelé avec une porte métallique verte, sous un grand arbre, à environ 100 m de la tombe de Gougne Fall.",
+    visite: "Tous les jours",
+    contact: ""
   }
 ];
