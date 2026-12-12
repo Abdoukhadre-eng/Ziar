@@ -24,9 +24,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
 #map{height:46vh;min-height:300px;border-radius:16px;border:1px solid var(--line);z-index:0}
 .list{display:flex;flex-direction:column;gap:10px}
-.reg{margin:8px 0 0;font-size:20px;display:flex;align-items:center;gap:8px}
-.reg small{font-size:13px;color:var(--muted);font-weight:600}
-.qua{margin:2px 0 -2px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+details.dos{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details.dos>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-weight:700;font-size:19px}
+details.dos>summary::-webkit-details-marker{display:none}
+details.dos>summary .ic{font-size:26px}
+details.dos>summary small{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+details.dos>summary::after{content:"›";font-size:26px;color:var(--accent);transition:transform .15s;margin-left:6px}
+details.dos[open]>summary::after{transform:rotate(90deg)}
+details.dos .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+details.dos details.dos{background:var(--panel2);border-radius:14px}
+details.dos details.dos>summary{font-size:17px;padding:12px 14px}
 .site{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;align-items:center}
 .site a.go{flex:1;min-width:0;display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none}
 .site a.go b{color:var(--accent)}
@@ -114,8 +121,12 @@ function liste(){const q=norm($('#q').value);
   const reg=new Map();L2.forEach(s=>{const R=s.region||s.ville||'Autres',Q=s.quartier&&!/^\(.*\)$/.test(s.quartier)?s.quartier:'';
     if(!reg.has(R))reg.set(R,new Map());const q=reg.get(R);if(!q.has(Q))q.set(Q,[]);q.get(Q).push(s)});
   const ligne=s=>`<div class="site"><a class="go" href="${itineraire(s)}" target="_blank" rel="noopener" title="Itinéraire vers ${esc(s.personne||s.nom)}"><img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="g"><b>${esc(s.personne||s.nom)}</b><small>🧭 Toucher pour y aller${s.km!=null?' · '+fdist(s.km):''}</small></div></a><button class="btn fi" type="button" data-id="${esc(s.id)}">Fiche</button></div>`;
-  let h='';reg.forEach((q,R)=>{let n=0;q.forEach(a=>n+=a.length);h+=`<h2 class="reg">📍 ${esc(R)} <small>${n} ${n>1?'lieux':'lieu'}</small></h2>`;
-    q.forEach((a,Q)=>{if(Q)h+=`<div class="qua">${esc(Q)}</div>`;h+=a.map(ligne).join('')})});
+  const ouvert=(q||moi)?' open':'',nb=n=>`${n} ${n>1?'lieux':'lieu'}`;
+  let h='';reg.forEach((qs,R)=>{let n=0;qs.forEach(a=>n+=a.length);
+    h+=`<details class="dos"${ouvert}><summary><span class="ic">📍</span>${esc(R)}<small>${nb(n)}</small></summary><div class="in">`;
+    qs.forEach((a,Q)=>{if(!Q){h+=a.map(ligne).join('');return}
+      h+=`<details class="dos"${ouvert}><summary><span class="ic">📂</span>${esc(Q)}<small>${nb(a.length)}</small></summary><div class="in">${a.map(ligne).join('')}</div></details>`});
+    h+='</div></details>'});
   $('#list').innerHTML=h||'<div class="site">Aucun lieu ne correspond.</div>';
   document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));
 }
