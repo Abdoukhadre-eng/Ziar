@@ -22,7 +22,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
 .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
-#map{height:46vh;min-height:300px;border-radius:16px;border:1px solid var(--line);z-index:0}
+#map{height:58vh;min-height:360px;border-radius:18px;border:2px solid var(--deep2);z-index:0;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.maptitle{margin:6px 0 -4px;font-size:19px}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#1d8a52,#0f3d24);border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center}
+.pin span{transform:rotate(45deg);font-size:15px}
+.pin.on{background:linear-gradient(135deg,#f0c24a,#c9962e)}
+.leaflet-tooltip.nom{background:#0f3d24;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:12.5px;padding:3px 8px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.leaflet-tooltip.nom::before{border-top-color:#0f3d24}
+#map.nolab .leaflet-tooltip.nom{visibility:hidden}
+.maphint{font-size:12.5px;color:var(--muted);margin:-8px 2px 0}
+.res{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 2px -4px}
 .list{display:flex;flex-direction:column;gap:10px}
 details.dos{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 details.dos>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-weight:700;font-size:19px}
@@ -60,11 +69,13 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
 <div class="wrap">
   <header class="head"><h1>🕌 Ziar</h1><p>Trouvez les lieux de recueillement et laissez-vous guider jusqu'à eux.</p></header>
   <div class="tools">
-    <input id="q" type="search" placeholder="Chercher un nom, une ville…" autocomplete="off">
+    <input id="q" type="search" placeholder="🔎 Tapez un nom (ex. Libasse)…" autocomplete="off">
     <button class="btn gold" type="button" id="near">📍 Le plus proche de moi</button>
   </div>
-  <div id="map" aria-label="Carte des lieux"></div>
   <div class="list" id="list"></div>
+  <h2 class="maptitle">🗺️ Carte des lieux</h2>
+  <div id="map" aria-label="Carte des lieux"></div>
+  <div class="maphint">Zoomez (+) pour voir les noms · touchez un repère pour sa fiche · bouton en haut à droite : Plan ou Satellite</div>
   <div class="foot">Conçu et développé par Abdoukhadre Boye</div>
 </div>
 
@@ -106,11 +117,18 @@ let moi=null;
 // carte
 let map=null,marks={};
 if(window.L){
-  map=L.map('map',{zoomControl:true});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-  SITES.forEach(s=>{marks[s.id]=L.marker([s.lat,s.lng]).addTo(map).bindTooltip(s.personne||s.nom).on('click',()=>ouvrir(s.id))});
+  map=L.map('map',{zoomControl:true,zoomSnap:0.25});
+  const plan=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'});
+  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagerie © Esri'});
+  plan.addTo(map);L.control.layers({'Plan':plan,'Satellite':sat},null,{position:'topright'}).addTo(map);
+  const icone=on=>L.divIcon({className:'',html:`<div class="pin${on?' on':''}"><span>🕌</span></div>`,iconSize:[34,34],iconAnchor:[17,34],tooltipAnchor:[0,-34]});
+  SITES.forEach(s=>{marks[s.id]=L.marker([s.lat,s.lng],{icon:icone(false),title:s.personne||s.nom}).addTo(map)
+    .bindTooltip(String(s.personne||s.nom).split(' dit ')[0],{permanent:true,direction:'top',className:'nom'}).on('click',()=>ouvrir(s.id))});
+  // noms visibles quand on est assez près (sinon ils se chevauchent)
+  const lab=()=>$('#map').classList.toggle('nolab',map.getZoom()<17.75);map.on('zoomend',lab);
+  window.__icone=icone;setTimeout(lab,0);
   if(SITES.length===1)map.setView([SITES[0].lat,SITES[0].lng],16);
-  else if(SITES.length)map.fitBounds(SITES.map(s=>[s.lat,s.lng]),{padding:[30,30]});
+  else if(SITES.length)map.fitBounds(SITES.map(s=>[s.lat,s.lng]),{paddingTopLeft:[40,50],paddingBottomRight:[40,20]});
   else map.setView([14.7167,-17.4677],11);
 } else $('#map').innerHTML='<div style="padding:20px;text-align:center;color:var(--muted)">La carte ne peut pas s\'afficher ici.</div>';
 
@@ -121,7 +139,12 @@ function liste(){const q=norm($('#q').value);
   const reg=new Map();L2.forEach(s=>{const R=s.region||s.ville||'Autres',Q=s.quartier&&!/^\(.*\)$/.test(s.quartier)?s.quartier:'';
     if(!reg.has(R))reg.set(R,new Map());const q=reg.get(R);if(!q.has(Q))q.set(Q,[]);q.get(Q).push(s)});
   const ligne=s=>`<div class="site"><a class="go" href="${itineraire(s)}" target="_blank" rel="noopener" title="Itinéraire vers ${esc(s.personne||s.nom)}"><img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="g"><b>${esc(s.personne||s.nom)}</b><small>🧭 Toucher pour y aller${s.km!=null?' · '+fdist(s.km):''}</small></div></a><button class="btn fi" type="button" data-id="${esc(s.id)}">Fiche</button></div>`;
-  const ouvert=(q||moi)?' open':'',nb=n=>`${n} ${n>1?'lieux':'lieu'}`;
+  if(q){$('#list').innerHTML=L2.length?`<div class="res">${L2.length} résultat${L2.length>1?'s':''} · touchez un nom pour y aller</div>`+L2.map(ligne).join(''):'<div class="site">Aucun nom ne correspond.</div>';
+    document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));
+    if(map&&L2.length){Object.keys(marks).forEach(id=>marks[id].setIcon(__icone(L2.some(x=>x.id===id))));if(L2.length===1)map.setView([L2[0].lat,L2[0].lng],18);else map.fitBounds(L2.map(x=>[x.lat,x.lng]),{paddingTopLeft:[40,50],paddingBottomRight:[40,20]})}
+    return}
+  if(map)Object.keys(marks).forEach(id=>marks[id].setIcon(__icone(false)));
+  const ouvert=moi?' open':'',nb=n=>`${n} ${n>1?'lieux':'lieu'}`;
   let h='';reg.forEach((qs,R)=>{let n=0;qs.forEach(a=>n+=a.length);
     h+=`<details class="dos"${ouvert}><summary><span class="ic">📍</span>${esc(R)}<small>${nb(n)}</small></summary><div class="in">`;
     qs.forEach((a,Q)=>{if(!Q){h+=a.map(ligne).join('');return}
