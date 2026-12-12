@@ -111,7 +111,7 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
   </div>
 </div>
 <div class="gd" id="gd" hidden>
-  <div class="gd-top"><div><div class="lab" style="color:#cfe9d8">Guidage jusqu'à la tombe</div><b id="gNom"></b></div><button class="close2" type="button" id="gClose" aria-label="Fermer">✕</button></div>
+  <div class="gd-top"><div><div class="lab" style="color:#cfe9d8">Guidage jusqu'à la tombe</div><b id="gNom"></b></div><div style="display:flex;gap:8px"><button class="close2" type="button" id="gVoix" aria-label="Voix">🔊</button><button class="close2" type="button" id="gClose" aria-label="Fermer">✕</button></div></div>
   <div class="gd-mid">
     <div class="dial" id="dial"><div class="nord" id="nord">N</div><svg class="arrow" id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L84 44 L62 44 L62 94 L38 94 L38 44 L16 44 Z" fill="#f0c24a" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
     <div class="gdist" id="gDist">…</div>
@@ -201,6 +201,22 @@ let G={on:false,cible:null,pos:null,acc:null,cap:null,head:null,watch:null,vib:f
 function headOf(e){let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==='number')h=360-e.alpha;else return null;
   const o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;return (h+o+360)%360}
 function onOri(e){const h=headOf(e);if(h==null)return;if(G.head==null)G.head=h;else{let d=((h-G.head+540)%360)-180;G.head=(G.head+d*0.3+360)%360}majGuide()}
+// ---------- voix ----------
+let VOIX=true;try{VOIX=localStorage.getItem('ziar_voix')!=='0'}catch(_){}
+const synth=window.speechSynthesis;let voixFr=null;
+function choisirVoix(){if(!synth)return;const v=synth.getVoices();voixFr=v.find(x=>/^fr(-|_)?SN/i.test(x.lang))||v.find(x=>/^fr(-|_)FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}
+if(synth){choisirVoix();synth.onvoiceschanged=choisirVoix}
+function parler(t){if(!VOIX||!synth||!t)return;try{synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(voixFr)u.voice=voixFr;u.rate=0.95;synth.speak(u)}catch(_){}}
+function majVoixBtn(){const b=$('#gVoix');if(b){b.textContent=VOIX?'🔊':'🔇';b.setAttribute('aria-label',VOIX?'Couper la voix':'Activer la voix')}}
+const de=n=>/^[aeiouyéèêàâîôûh]/i.test(String(n||''))?"d'"+n:'de '+n;
+const metres=m=>m<1000?Math.round(m)+' mètres':(m/1000).toFixed(1).replace('.',',')+' kilomètres';
+function annoncer(m,consigne,arr){const now=Date.now();
+  if(arr){if(!G.ditArrive){G.ditArrive=true;parler('Vous êtes arrivé. La tombe '+de(G.cible.personne||G.cible.nom)+' est ici, à quelques pas.')}return}
+  G.ditArrive=false;
+  const pas=m>100?50:m>40?20:10,palier=Math.ceil(m/pas)*pas;
+  const change=consigne!==G.dConsigne,palierNouveau=G.dPalier==null||palier<G.dPalier;
+  if((change&&now-(G.dT||0)>4000)||(palierNouveau&&now-(G.dT||0)>2500)||now-(G.dT||0)>20000){
+    G.dConsigne=consigne;G.dPalier=palier;G.dT=now;parler(consigne+'. Encore '+metres(m)+'.')}}
 function majGuide(){if(!G.on)return;const t=G.cible;
   if(!G.pos){return}
   const dkm=dist(G.pos[0],G.pos[1],t.lat,t.lng),m=dkm*1000,b=cap(G.pos[0],G.pos[1],t.lat,t.lng);
@@ -212,12 +228,16 @@ function majGuide(){if(!G.on)return;const t=G.cible;
   const dir=POINTS[Math.round(b/45)%8];
   if(G.head!=null){const rel=(b-G.head+360)%360;$('#arrow').style.transform=`rotate(${rel}deg)`;
     const nr=(360-G.head)%360,R=$('#dial').offsetWidth/2-20;$('#nord').style.transform=`rotate(${nr}deg) translateY(-${R}px) rotate(${-nr}deg)`;
-    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas. Regardez la photo pour la reconnaître.':(rel<20||rel>340?'Tout droit ⬆️':rel<180?'Tournez à droite ↪️':'Tournez à gauche ↩️')}
+    const cs=rel<25||rel>335?'Tout droit':rel>=150&&rel<=210?'Faites demi-tour':rel<180?(rel<70?'Légèrement à droite':'Tournez à droite'):(rel>290?'Légèrement à gauche':'Tournez à gauche');
+    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas. Regardez la photo pour la reconnaître.':cs+({'Tout droit':' ⬆️','Faites demi-tour':' 🔄'}[cs]||(/droite/.test(cs)?' ↪️':' ↩️'));
+    annoncer(m,cs,arr)}
   else{$('#arrow').style.transform=`rotate(${b}deg)`;const R=$('#dial').offsetWidth/2-20;$('#nord').style.transform=`translateY(-${R}px)`;
-    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas.':'Marchez vers '+dir+' (la flèche montre la direction quand le N rouge est devant vous).'}
+    $('#gTxt').textContent=arr?'La tombe est ici, à quelques pas.':'Marchez vers '+dir+' (la flèche montre la direction quand le N rouge est devant vous).';
+    annoncer(m,'Marchez vers '+dir,arr)}
   $('#gAcc').textContent=G.acc>25?`Précision du GPS : ± ${Math.round(G.acc)} m. Restez dehors, loin des murs, et attendez quelques secondes.`:`Précision du GPS : ± ${Math.round(G.acc)} m`;
 }
-async function guider(s){G={on:true,cible:s,pos:null,acc:null,head:null,watch:null,vib:false};
+async function guider(s){G={on:true,cible:s,pos:null,acc:null,head:null,watch:null,vib:false};majVoixBtn();
+  parler('Guidage vers la tombe '+de(s.personne||s.nom)+'. Tenez le téléphone à plat devant vous.');G.dT=Date.now();
   $('#gNom').textContent=s.personne||s.nom;$('#gDist').textContent='…';$('#gTxt').textContent='Recherche de votre position…';$('#gAcc').textContent='';
   $('#gBot').innerHTML=s.photo?`<img src="${esc(s.photo)}" alt="Photo du lieu" style="height:84px;border-radius:10px;border:2px solid rgba(255,255,255,.6)">`:'';
   $('#gd').hidden=false;$('#gd').classList.remove('arrive');
@@ -228,11 +248,12 @@ async function guider(s){G={on:true,cible:s,pos:null,acc:null,head:null,watch:nu
     e=>{$('#gTxt').textContent=e.code===1?'Autorisez la localisation pour ce site, puis réessayez.':'Position introuvable : sortez à l\'air libre et activez la localisation.'},
     {enableHighAccuracy:true,maximumAge:0,timeout:20000});
   try{if('wakeLock' in navigator)G.lock=await navigator.wakeLock.request('screen')}catch(_){}}
-function stopGuide(){G.on=false;if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
+function stopGuide(){G.on=false;try{synth&&synth.cancel()}catch(_){}if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
   window.removeEventListener('deviceorientationabsolute',onOri,true);window.removeEventListener('deviceorientation',onOri,true);
   try{G.lock&&G.lock.release()}catch(_){}$('#gd').hidden=true}
 $('#cGuide').onclick=()=>{if(cur){fermer();guider(cur)}};
 $('#gClose').onclick=stopGuide;
+$('#gVoix').onclick=()=>{VOIX=!VOIX;try{localStorage.setItem('ziar_voix',VOIX?'1':'0')}catch(_){}majVoixBtn();if(VOIX){G.dT=0;parler('Voix activée.')}else{try{synth.cancel()}catch(_){}}};
 $('#near').onclick=()=>{if(!navigator.geolocation){toast('Position non disponible sur cet appareil.');return}
   toast('Recherche de votre position…');
   navigator.geolocation.getCurrentPosition(p=>{moi=[p.coords.latitude,p.coords.longitude];liste();
