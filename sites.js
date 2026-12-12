@@ -49,5 +49,20 @@ const SITES = [
     repere: "EXEMPLE À MODIFIER : enclos carrelé blanc avec une porte blanche à losanges ; une petite photo est fixée au-dessus de la porte.",
     visite: "Tous les jours",
     contact: ""
+  },
+  {
+    id: "tafsir-abdoulaye-diallo",
+    nom: "Mausolée de Tafsir Abdoulaye Diallo",
+    personne: "Tafsir Abdoulaye Diallo",
+    ville: "Dakar",
+    quartier: "(quartier à préciser)",
+    cimetiere: "(nom du cimetière à préciser)",
+    lat: 14.674556,
+    lng: -17.455491,
+    photo: "photos/tafsir-abdoulaye-diallo.jpg",
+    description: "EXEMPLE À MODIFIER : Ici repose Tafsir Abdoulaye Diallo. Venez vous recueillir et prier pour lui.",
+    repere: "EXEMPLE À MODIFIER : enclos en carreaux blancs marbrés avec une porte noire en forme d'arc, sous un abri au toit en pente, à côté d'un grand arbre.",
+    visite: "Tous les jours",
+    contact: ""
   }
 ];
