@@ -69,5 +69,21 @@ const SITES = [
     repere: "EXEMPLE À MODIFIER : enclos en carreaux blancs marbrés avec une porte noire en forme d'arc, sous un abri au toit en pente, à côté d'un grand arbre.",
     visite: "Tous les jours",
     contact: ""
+  },
+  {
+    id: "ali-marie-pouye",
+    nom: "Mausolée de Ali Marie Pouye",
+    personne: "Ali Marie Pouye",
+    region: "Dakar",
+    ville: "Dakar",
+    quartier: "Petit Mbao",
+    cimetiere: "",
+    lat: 14.731938,
+    lng: -17.331398,
+    photo: "photos/ali-marie-pouye.jpg",
+    description: "EXEMPLE À MODIFIER : Ici repose Ali Marie Pouye. Venez vous recueillir et prier pour lui.",
+    repere: "EXEMPLE À MODIFIER : tombe en carreaux blancs et gris, avec une plaque « Ici repose Ali Marie Pouye » en arabe et en français, près d'un mur en briques.",
+    visite: "Tous les jours",
+    contact: ""
   }
 ];
