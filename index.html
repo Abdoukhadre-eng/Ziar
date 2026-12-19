@@ -62,6 +62,12 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
 .coord{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted)}
 .close{position:sticky;top:8px;float:right;margin:8px 8px -48px 0;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;z-index:2}
 .foot{text-align:center;font-size:12.5px;color:var(--muted)}
+.btn.big{font-size:17px;padding:14px}
+.ecoute{width:100%;font-size:20px!important;padding:16px!important}
+.ecoute.on{background:var(--deep2);border-color:var(--deep2);color:#fff}
+.ecoute-info{font-size:12.5px;color:var(--muted);margin-top:-6px;text-align:center}
+.site .ec{flex:none;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px}
+.site .ec.on{background:var(--gold);border-color:var(--gold)}
 .gd{position:fixed;inset:0;z-index:1500;background:radial-gradient(circle at 50% 40%,#1d6b40,#0b2a18 70%);color:#fff;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .gd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.gd-top b{font-size:20px}
 .close2{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;flex:none}
@@ -97,6 +103,8 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
     <img id="cImg" alt="">
     <div class="in">
       <div><div class="lab" id="cLieu"></div><h2 id="cNom"></h2></div>
+      <button class="btn gold big ecoute" type="button" id="cEcoute">🔊 Écouter</button>
+      <div class="ecoute-info" id="cEcInfo"></div>
       <div id="cDesc"></div>
       <div class="info" id="cRep"></div>
       <div class="info" id="cVis"></div>
@@ -165,9 +173,9 @@ function liste(){const q=norm($('#q').value);
   // classement : région, puis quartier
   const reg=new Map();L2.forEach(s=>{const R=s.region||s.ville||'Autres',Q=s.quartier&&!/^\(.*\)$/.test(s.quartier)?s.quartier:'';
     if(!reg.has(R))reg.set(R,new Map());const q=reg.get(R);if(!q.has(Q))q.set(Q,[]);q.get(Q).push(s)});
-  const ligne=s=>`<div class="site"><a class="go" href="${itineraire(s)}" target="_blank" rel="noopener" title="Itinéraire vers ${esc(s.personne||s.nom)}"><img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="g"><b>${esc(s.personne||s.nom)}</b><small>🧭 Toucher pour y aller${s.km!=null?' · '+fdist(s.km):''}</small></div></a><button class="btn fi" type="button" data-id="${esc(s.id)}">Fiche</button></div>`;
+  const ligne=s=>`<div class="site"><a class="go" href="${itineraire(s)}" target="_blank" rel="noopener" title="Itinéraire vers ${esc(s.personne||s.nom)}"><img src="${esc(s.photo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="g"><b>${esc(s.personne||s.nom)}</b><small>🧭 Toucher pour y aller${s.km!=null?' · '+fdist(s.km):''}</small></div></a><button class="btn ec" type="button" data-ec="${esc(s.id)}" aria-label="Écouter">🔊</button><button class="btn fi" type="button" data-id="${esc(s.id)}">Fiche</button></div>`;
   if(q){$('#list').innerHTML=L2.length?`<div class="res">${L2.length} résultat${L2.length>1?'s':''} · touchez un nom pour y aller</div>`+L2.map(ligne).join(''):'<div class="site">Aucun nom ne correspond.</div>';
-    document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));
+    document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));document.querySelectorAll('#list [data-ec]').forEach(e=>e.onclick=()=>ecouter(SITES.find(x=>x.id===e.dataset.ec),e));
     if(map&&L2.length){Object.keys(marks).forEach(id=>marks[id].setIcon(__icone(L2.some(x=>x.id===id))));if(L2.length===1)map.setView([L2[0].lat,L2[0].lng],18);else map.fitBounds(L2.map(x=>[x.lat,x.lng]),{paddingTopLeft:[40,50],paddingBottomRight:[40,20]})}
     return}
   if(map)Object.keys(marks).forEach(id=>marks[id].setIcon(__icone(false)));
@@ -178,10 +186,11 @@ function liste(){const q=norm($('#q').value);
       h+=`<details class="dos"${ouvert}><summary><span class="ic">📂</span>${esc(Q)}<small>${nb(a.length)}</small></summary><div class="in">${a.map(ligne).join('')}</div></details>`});
     h+='</div></details>'});
   $('#list').innerHTML=h||'<div class="site">Aucun lieu ne correspond.</div>';
-  document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));
+  document.querySelectorAll('#list [data-id]').forEach(e=>e.onclick=()=>ouvrir(e.dataset.id));document.querySelectorAll('#list [data-ec]').forEach(e=>e.onclick=()=>ecouter(SITES.find(x=>x.id===e.dataset.ec),e));
 }
 let cur=null;
-function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;
+function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;arreterEcoute();
+  $('#cEcoute').textContent='🔊 Écouter';$('#cEcInfo').textContent=s.audio?'Message enregistré sur ce lieu':'Lecture de la fiche à voix haute';
   $('#cImg').src=s.photo||'';$('#cImg').hidden=!s.photo;$('#cImg').alt='Photo : '+s.nom;
   $('#cLieu').textContent=lieu(s);$('#cNom').textContent=s.nom;$('#cDesc').textContent=s.description||'';
   $('#cRep').hidden=!s.repere;$('#cRep').innerHTML='<b>Pour trouver le lieu : </b>'+esc(s.repere);
@@ -189,13 +198,27 @@ function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;
   $('#cGo').href=itineraire(s);$('#cMap').href=voir(s);
   $('#cCoord').textContent='Coordonnées : '+s.lat+', '+s.lng+(moi?' · à '+fdist(dist(moi[0],moi[1],s.lat,s.lng))+' de vous':'');
   $('#ov').hidden=false;if(map)map.setView([s.lat,s.lng],17)}
-function fermer(){$('#ov').hidden=true}
+// ---------- écouter : audio enregistré, sinon lecture à voix haute ----------
+const lecteur=new Audio();lecteur.preload='none';let ecEnCours=null,ecBtn=null;
+function texteFiche(s){return [s.nom+'.',lieu(s)?'À '+lieu(s)+'.':'',String(s.description||'').replace(/^EXEMPLE À MODIFIER\s*:\s*/i,''),s.repere?'Pour trouver le lieu : '+String(s.repere).replace(/^EXEMPLE À MODIFIER\s*:\s*/i,''):''].filter(Boolean).join(' ')}
+function arreterEcoute(){try{lecteur.pause()}catch(_){}try{speechSynthesis.cancel()}catch(_){}
+  document.querySelectorAll('.ec.on,.ecoute.on').forEach(b=>{b.classList.remove('on');if(b.classList.contains('ecoute'))b.textContent='🔊 Écouter';else b.textContent='🔊'});ecEnCours=null}
+function ecouter(s,btn){if(!s)return;const meme=ecEnCours===s.id;arreterEcoute();if(meme)return;ecEnCours=s.id;ecBtn=btn;
+  const on=()=>{if(btn){btn.classList.add('on');btn.textContent=btn.classList.contains('ecoute')?'⏸️ Arrêter':'⏸️'}};
+  if(s.audio){lecteur.src=s.audio;lecteur.onended=arreterEcoute;lecteur.onerror=()=>{arreterEcoute();parlerFiche(s,btn)};
+    lecteur.play().then(on).catch(()=>{arreterEcoute();parlerFiche(s,btn)})}
+  else parlerFiche(s,btn)}
+function parlerFiche(s,btn){const S=window.speechSynthesis;if(!S){toast('La lecture à voix haute n\'est pas disponible sur ce téléphone.');return}
+  ecEnCours=s.id;const u=new SpeechSynthesisUtterance(texteFiche(s));u.lang='fr-FR';const v=S.getVoices().find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;u.rate=0.92;
+  u.onend=arreterEcoute;S.cancel();S.speak(u);if(btn){btn.classList.add('on');btn.textContent=btn.classList.contains('ecoute')?'⏸️ Arrêter':'⏸️'}}
+function fermer(){$('#ov').hidden=true;arreterEcoute()}
 $('#cClose').onclick=fermer;$('#ov').onclick=e=>{if(e.target===$('#ov'))fermer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermer();if(G.on)stopGuide()}});
 $('#cShare').onclick=async()=>{if(!cur)return;const t=`🕌 *${cur.nom}*\n${lieu(cur)}\n\n🧭 Itinéraire : ${itineraire(cur)}`;
   if(navigator.share){try{await navigator.share({title:cur.nom,text:t});return}catch(_){}}
   location.href='https://wa.me/?text='+encodeURIComponent(t)};
 $('#q').oninput=liste;
+$('#cEcoute').onclick=()=>{if(cur)ecouter(cur,$('#cEcoute'))};
 
 // ---------- guidage à pied jusqu'à la tombe (GPS + boussole) ----------
 const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;
@@ -215,7 +238,8 @@ function majVoixBtn(){const b=$('#gVoix');if(b){b.textContent=VOIX?'🔊':'🔇'
 const de=n=>/^[aeiouyéèêàâîôûh]/i.test(String(n||''))?"d'"+n:'de '+n;
 const metres=m=>m<1000?Math.round(m)+' mètres':(m/1000).toFixed(1).replace('.',',')+' kilomètres';
 function annoncer(m,consigne,arr){const now=Date.now();
-  if(arr){if(!G.ditArrive){G.ditArrive=true;parler('Vous êtes arrivé. La tombe '+de(G.cible.personne||G.cible.nom)+' est ici, à quelques pas.')}return}
+  if(arr){if(!G.ditArrive){G.ditArrive=true;parler('Vous êtes arrivé. La tombe '+de(G.cible.personne||G.cible.nom)+' est ici, à quelques pas.');
+    if(!document.getElementById('gEc')){const b=document.createElement('button');b.id='gEc';b.className='btn gold ecoute';b.style.maxWidth='420px';b.textContent='🔊 Écouter';b.onclick=()=>ecouter(G.cible,b);$('#gBot').prepend(b)}}return}
   G.ditArrive=false;
   const pas=m>100?50:m>40?20:10,palier=Math.ceil(m/pas)*pas;
   const change=consigne!==G.dConsigne,palierNouveau=G.dPalier==null||palier<G.dPalier;
@@ -252,7 +276,7 @@ async function guider(s){G={on:true,cible:s,pos:null,acc:null,head:null,watch:nu
     e=>{$('#gTxt').textContent=e.code===1?'Autorisez la localisation pour ce site, puis réessayez.':'Position introuvable : sortez à l\'air libre et activez la localisation.'},
     {enableHighAccuracy:true,maximumAge:0,timeout:20000});
   try{if('wakeLock' in navigator)G.lock=await navigator.wakeLock.request('screen')}catch(_){}}
-function stopGuide(){G.on=false;try{synth&&synth.cancel()}catch(_){}if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
+function stopGuide(){G.on=false;arreterEcoute();const ge=document.getElementById('gEc');if(ge)ge.remove();try{synth&&synth.cancel()}catch(_){}if(G.watch!=null)navigator.geolocation.clearWatch(G.watch);
   window.removeEventListener('deviceorientationabsolute',onOri,true);window.removeEventListener('deviceorientation',onOri,true);
   try{G.lock&&G.lock.release()}catch(_){}$('#gd').hidden=true}
 $('#cGuide').onclick=()=>{if(cur){fermer();guider(cur)}};
