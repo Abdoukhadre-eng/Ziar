@@ -123,7 +123,7 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
 <div class="toast" id="toast" hidden></div>
 
 <script src="leaflet/leaflet.js"></script>
-<script src="sites.js"></script>
+<script>/* toujours la dernière liste des lieux */document.write('<script src="sites.js?v='+Date.now()+'"><\/script>')</script>
 <script>
 (function(){
 const $=s=>document.querySelector(s);
