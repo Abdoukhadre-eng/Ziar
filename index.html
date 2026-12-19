@@ -105,6 +105,7 @@ details.dos details.dos>summary{font-size:17px;padding:12px 14px}
       <div><div class="lab" id="cLieu"></div><h2 id="cNom"></h2></div>
       <button class="btn gold big ecoute" type="button" id="cEcoute">🔊 Écouter</button>
       <div class="ecoute-info" id="cEcInfo"></div>
+      <button class="btn" type="button" id="cLireFr" hidden>📖 Lire le texte en français à voix haute</button>
       <div id="cDesc"></div>
       <div class="info" id="cRep"></div>
       <div class="info" id="cVis"></div>
@@ -190,7 +191,8 @@ function liste(){const q=norm($('#q').value);
 }
 let cur=null;
 function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;arreterEcoute();
-  $('#cEcoute').textContent='🔊 Écouter';$('#cEcInfo').textContent=s.audio?'Message enregistré sur ce lieu':'Lecture de la fiche à voix haute';
+  const lg=s.audio?(s.audioLangue||'wolof'):'';$('#cEcoute').dataset.lab=s.audio?'🔊 Écouter en '+lg:'🔊 Écouter';$('#cEcoute').textContent=$('#cEcoute').dataset.lab;
+  $('#cEcInfo').textContent=s.audio?'Message enregistré en '+lg+' : l\'importance de la ziar sur ce lieu':'Lecture de la fiche à voix haute';$('#cLireFr').hidden=!s.audio;
   $('#cImg').src=s.photo||'';$('#cImg').hidden=!s.photo;$('#cImg').alt='Photo : '+s.nom;
   $('#cLieu').textContent=lieu(s);$('#cNom').textContent=s.nom;$('#cDesc').textContent=s.description||'';
   $('#cRep').hidden=!s.repere;$('#cRep').innerHTML='<b>Pour trouver le lieu : </b>'+esc(s.repere);
@@ -202,7 +204,7 @@ function ouvrir(id){const s=SITES.find(x=>x.id===id);if(!s)return;cur=s;arreterE
 const lecteur=new Audio();lecteur.preload='none';let ecEnCours=null,ecBtn=null;
 function texteFiche(s){return [s.nom+'.',lieu(s)?'À '+lieu(s)+'.':'',String(s.description||'').replace(/^EXEMPLE À MODIFIER\s*:\s*/i,''),s.repere?'Pour trouver le lieu : '+String(s.repere).replace(/^EXEMPLE À MODIFIER\s*:\s*/i,''):''].filter(Boolean).join(' ')}
 function arreterEcoute(){try{lecteur.pause()}catch(_){}try{speechSynthesis.cancel()}catch(_){}
-  document.querySelectorAll('.ec.on,.ecoute.on').forEach(b=>{b.classList.remove('on');if(b.classList.contains('ecoute'))b.textContent='🔊 Écouter';else b.textContent='🔊'});ecEnCours=null}
+  document.querySelectorAll('.ec.on,.ecoute.on').forEach(b=>{b.classList.remove('on');if(b.classList.contains('ecoute'))b.textContent=b.dataset.lab||'🔊 Écouter';else b.textContent='🔊'});ecEnCours=null}
 function ecouter(s,btn){if(!s)return;const meme=ecEnCours===s.id;arreterEcoute();if(meme)return;ecEnCours=s.id;ecBtn=btn;
   const on=()=>{if(btn){btn.classList.add('on');btn.textContent=btn.classList.contains('ecoute')?'⏸️ Arrêter':'⏸️'}};
   if(s.audio){lecteur.src=s.audio;lecteur.onended=arreterEcoute;lecteur.onerror=()=>{arreterEcoute();parlerFiche(s,btn)};
@@ -219,6 +221,7 @@ $('#cShare').onclick=async()=>{if(!cur)return;const t=`🕌 *${cur.nom}*\n${lieu
   location.href='https://wa.me/?text='+encodeURIComponent(t)};
 $('#q').oninput=liste;
 $('#cEcoute').onclick=()=>{if(cur)ecouter(cur,$('#cEcoute'))};
+$('#cLireFr').onclick=()=>{if(!cur)return;const b=$('#cLireFr');if(ecEnCours==='fr-'+cur.id){arreterEcoute();return}arreterEcoute();parlerFiche(cur,null);ecEnCours='fr-'+cur.id};
 
 // ---------- guidage à pied jusqu'à la tombe (GPS + boussole) ----------
 const rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI;

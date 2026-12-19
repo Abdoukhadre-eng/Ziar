@@ -4,6 +4,7 @@
 //  puis changer les informations. Mettre la photo dans le dossier « photos ».
 //  audio : le fichier audio du lieu (ex. "audios/ali-marie-pouye.m4a"), facultatif.
 //          Sans audio, le bouton « Écouter » lit la fiche à voix haute.
+//  audioLangue : la langue de l'audio (par défaut « wolof »).
 //  region : la région (Dakar, Thiès, Saint-Louis…) – sert à classer les lieux
 //  lat / lng : les chiffres donnés par Google Maps (ex. 14.675945, -17.454717)
 // =====================================================================
